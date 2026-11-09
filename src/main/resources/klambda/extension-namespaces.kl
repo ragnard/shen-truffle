@@ -1,0 +1,31 @@
+"Copyright (c) 2026 Bruno Deferrari. All rights reserved.
+BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause"
+
+(defun shen.x.namespaces.initialise () (shen.register-source-form shen.x.namespace (lambda Z7622 (shen.x.namespaces.expand Z7622))))
+
+(defun shen.x.namespaces.expand (V7623) (cond ((and (cons? V7623) (and (= shen.x.namespace (hd V7623)) (and (cons? (tl V7623)) (shen.x.namespaces.name? (hd (tl V7623)))))) (shen.x.namespaces.header (hd (tl V7623)) (tl (tl V7623)) () ())) (true (simple-error (cn "invalid namespace: " (shen.app V7623 "
+" shen.s))))))
+
+(defun shen.x.namespaces.header (V7628 V7629 V7630 V7631) (cond ((and (cons? V7629) (and (cons? (hd V7629)) (and (= use (hd (hd V7629))) (and (cons? (tl (hd V7629))) (= () (tl (tl (hd V7629)))))))) (shen.x.namespaces.header V7628 (tl V7629) (shen.x.namespaces.add-use (hd (tl (hd V7629))) (hd (tl (hd V7629))) V7630) V7631)) ((and (cons? V7629) (and (cons? (hd V7629)) (and (= use (hd (hd V7629))) (and (cons? (tl (hd V7629))) (and (cons? (tl (tl (hd V7629)))) (and (= => (hd (tl (tl (hd V7629))))) (and (cons? (tl (tl (tl (hd V7629))))) (= () (tl (tl (tl (tl (hd V7629))))))))))))) (shen.x.namespaces.header V7628 (tl V7629) (shen.x.namespaces.add-use (hd (tl (hd V7629))) (hd (tl (tl (tl (hd V7629))))) V7630) V7631)) ((and (cons? V7629) (and (cons? (hd V7629)) (and (= externals (hd (hd V7629))) (and (cons? (tl (hd V7629))) (= () (tl (tl (hd V7629)))))))) (shen.x.namespaces.header V7628 (tl V7629) V7630 (union (shen.x.namespaces.external-symbols (eval (hd (tl (hd V7629))))) V7631))) ((and (cons? V7629) (and (cons? (hd V7629)) (element? (hd (hd V7629)) (cons use (cons externals ()))))) (simple-error (cn "invalid namespace directive: " (shen.app (hd V7629) "
+" shen.s)))) (true (let W7632 (shen.x.namespaces.qualify-list (shen.x.namespaces.body-forms V7629) (str V7628) V7630 V7631) (do (shen.record-external V7628 V7631) (do (shen.record-internal V7628 () (snd W7632)) (fst W7632)))))))
+
+(defun shen.x.namespaces.add-use (V7635 V7636 V7637) (cond ((and (shen.x.namespaces.name? V7635) (and (shen.x.namespaces.name? V7636) (empty? (assoc V7636 V7637)))) (cons (cons V7636 V7635) V7637)) (true (simple-error (cn "invalid or duplicate namespace use: " (shen.app V7635 (cn " => " (shen.app V7636 "
+" shen.s)) shen.s))))))
+
+(defun shen.x.namespaces.body-forms (V7640) (cond ((and (cons? V7640) (and (cons? (hd V7640)) (element? (hd (hd V7640)) (cons use (cons externals ()))))) (simple-error (cn "namespace directive after body: " (shen.app (hd (hd V7640)) "
+" shen.s)))) ((cons? V7640) (cons (hd V7640) (shen.x.namespaces.body-forms (tl V7640)))) ((= () V7640) ()) (true (shen.f-error shen.x.namespaces.body-forms))))
+
+(defun shen.x.namespaces.name? (V7641) (and (symbol? V7641) (not (variable? V7641))))
+
+(defun shen.x.namespaces.external-symbols (V7642) (cond ((= () V7642) ()) ((and (cons? V7642) (shen.x.namespaces.name? (hd V7642))) (cons (hd V7642) (shen.x.namespaces.external-symbols (tl V7642)))) (true (simple-error (cn "externals expects a list of non-variable symbols: " (shen.app V7642 "
+" shen.s))))))
+
+(defun shen.x.namespaces.qualify (V7655 V7656 V7657 V7658) (cond ((and (cons? V7655) (and (= with-externals (hd V7655)) (and (cons? (tl V7655)) (and (cons? (tl (tl V7655))) (= () (tl (tl (tl V7655)))))))) (shen.x.namespaces.qualify (hd (tl (tl V7655))) V7656 V7657 (union (shen.x.namespaces.external-symbols (eval (hd (tl V7655)))) V7658))) ((and (cons? V7655) (= with-externals (hd V7655))) (simple-error (cn "invalid with-externals: " (shen.app (tl V7655) "
+" shen.s)))) ((cons? V7655) (shen.x.namespaces.qualify-list V7655 V7656 V7657 V7658)) ((shen.internal? V7655 V7656 V7658) (let W7659 (shen.x.namespaces.import-name V7655 V7657) (if (cons? W7659) (@p (tl W7659) ()) (@p (shen.intern-in-package V7656 V7655) (cons V7655 ()))))) (true (@p V7655 ()))))
+
+(defun shen.x.namespaces.qualify-list (V7660 V7661 V7662 V7663) (cond ((cons? V7660) (let W7664 (shen.x.namespaces.qualify (hd V7660) V7661 V7662 V7663) (let W7665 (shen.x.namespaces.qualify-list (tl V7660) V7661 V7662 V7663) (@p (cons (fst W7664) (fst W7665)) (union (snd W7664) (snd W7665)))))) (true (shen.x.namespaces.qualify V7660 V7661 V7662 V7663))))
+
+(defun shen.x.namespaces.import-name (V7668 V7669) (cond ((= () V7669) ()) ((and (cons? V7669) (cons? (hd V7669))) (let W7670 (shen.x.namespaces.import-name V7668 (tl V7669)) (let W7671 (shen.x.namespaces.member-after (str (hd (hd V7669))) (str V7668)) (if (and (string? W7671) (or (empty? W7670) (shen.internal-to-P? (str (hd W7670)) (str (hd (hd V7669)))))) (cons (hd (hd V7669)) (shen.intern-in-package (str (tl (hd V7669))) (intern W7671))) W7670)))) (true (shen.f-error shen.x.namespaces.import-name))))
+
+(defun shen.x.namespaces.member-after (V7677 V7678) (cond ((and (= "" V7677) (and (shen.+string? V7678) (and (= "." (hdstr V7678)) (not (= (tlstr V7678) ""))))) (tlstr V7678)) ((and (shen.+string? V7677) (and (shen.+string? V7678) (= (hdstr V7677) (hdstr V7678)))) (shen.x.namespaces.member-after (tlstr V7677) (tlstr V7678))) (true false)))
+

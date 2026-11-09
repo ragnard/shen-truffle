@@ -1,0 +1,57 @@
+"Copyright (c) 2019 Bruno Deferrari.
+BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause"
+
+(defun shen.x.launcher.quiet-load (V7374) (let W7375 (read-file V7374) (map (lambda Z7376 (eval Z7376)) W7375)))
+
+(defun shen.x.launcher.version-string () (shen.app (version) (cn " " (shen.app (cons port (cons (cons (language) (cons (port) ())) (cons implementation (cons (cons (implementation) (cons (release) ())) ())))) "
+" shen.r)) shen.a))
+
+(defun shen.x.launcher.help-text (V7377) (cn "Usage: " (shen.app V7377 " [--version] [--help] <COMMAND> [<ARGS>]
+
+commands:
+    repl
+        Launches the interactive REPL.
+        Default action if no command is supplied.
+
+    script <FILE> [<ARGS>]
+        Runs the script in FILE. *argv* is set to [FILE | ARGS].
+
+    eval <ARGS>
+        Evaluates expressions and files. ARGS are evaluated from
+        left to right and can be a combination of:
+            -e, --eval <EXPR>
+                Evaluates EXPR and prints result.
+            -l, --load <FILE>
+                Reads and evaluates FILE.
+            -q, --quiet
+                Silences interactive output.
+            -s, --set <KEY> <VALUE>
+                Evaluates KEY, VALUE and sets as global.
+            -r, --repl
+                Launches the interactive REPL after evaluating
+                all the previous expresions." shen.a)))
+
+(defun shen.x.launcher.execute-all (V7378) (cond ((= () V7378) (cons success ())) ((cons? V7378) (do (thaw (hd V7378)) (shen.x.launcher.execute-all (tl V7378)))) (true (shen.f-error shen.x.launcher.execute-all))))
+
+(defun shen.x.launcher.eval-string (V7379) (eval (head (read-from-string V7379))))
+
+(defun shen.x.launcher.eval-flag-map (V7382) (cond ((= "-e" V7382) "--eval") ((= "-l" V7382) "--load") ((= "-q" V7382) "--quiet") ((= "-s" V7382) "--set") ((= "-r" V7382) "--repl") (true false)))
+
+(defun shen.x.launcher.eval-command-h (V7387 V7388) (cond ((= () V7387) (shen.x.launcher.execute-all (reverse V7388))) ((and (cons? V7387) (and (= "--eval" (hd V7387)) (cons? (tl V7387)))) (shen.x.launcher.eval-command-h (tl (tl V7387)) (cons (freeze (pr (shen.app (shen.x.launcher.eval-string (hd (tl V7387))) "
+" shen.a) (stoutput))) V7388))) ((and (cons? V7387) (and (= "--load" (hd V7387)) (cons? (tl V7387)))) (shen.x.launcher.eval-command-h (tl (tl V7387)) (cons (freeze (load (hd (tl V7387)))) V7388))) ((and (cons? V7387) (= "--quiet" (hd V7387))) (shen.x.launcher.eval-command-h (tl V7387) (cons (freeze (set *hush* true)) V7388))) ((and (cons? V7387) (and (= "--set" (hd V7387)) (and (cons? (tl V7387)) (cons? (tl (tl V7387)))))) (shen.x.launcher.eval-command-h (tl (tl (tl V7387))) (cons (freeze (set (shen.x.launcher.eval-string (hd (tl V7387))) (shen.x.launcher.eval-string (hd (tl (tl V7387)))))) V7388))) ((and (cons? V7387) (= "--repl" (hd V7387))) (do (shen.x.launcher.eval-command-h () V7388) (cons launch-repl (tl V7387)))) (true (let Freeze7390 (freeze (cond ((cons? V7387) (cons error (cons (cn "Invalid eval argument: " (shen.app (hd V7387) "" shen.a)) ()))) (true (shen.f-error shen.x.launcher.eval-command-h)))) (if (cons? V7387) (let Result7391 (let W7389 (shen.x.launcher.eval-flag-map (hd V7387)) (if (= false W7389) (fail) (shen.x.launcher.eval-command-h (cons W7389 (tl V7387)) V7388))) (if (= Result7391 (fail)) (thaw Freeze7390) Result7391)) (thaw Freeze7390))))))
+
+(defun shen.x.launcher.eval-command (V7392) (shen.x.launcher.eval-command-h V7392 ()))
+
+(defun shen.x.launcher.script-command (V7393 V7394) (do (set *argv* (cons V7393 V7394)) (do (shen.x.launcher.quiet-load V7393) (cons success ()))))
+
+(defun shen.x.launcher.launch-shen (V7395) (cond ((and (cons? V7395) (= () (tl V7395))) (cons launch-repl ())) ((and (cons? V7395) (and (cons? (tl V7395)) (= "--help" (hd (tl V7395))))) (cons show-help (cons (shen.x.launcher.help-text (hd V7395)) ()))) ((and (cons? V7395) (and (cons? (tl V7395)) (= "--version" (hd (tl V7395))))) (cons success (cons (shen.x.launcher.version-string) ()))) ((and (cons? V7395) (and (cons? (tl V7395)) (= "repl" (hd (tl V7395))))) (cons launch-repl (tl (tl V7395)))) ((and (cons? V7395) (and (cons? (tl V7395)) (and (= "script" (hd (tl V7395))) (cons? (tl (tl V7395)))))) (shen.x.launcher.script-command (hd (tl (tl V7395))) (tl (tl (tl V7395))))) ((and (cons? V7395) (and (cons? (tl V7395)) (= "eval" (hd (tl V7395))))) (shen.x.launcher.eval-command (tl (tl V7395)))) ((and (cons? V7395) (cons? (tl V7395))) (cons unknown-arguments V7395)) (true (shen.f-error shen.x.launcher.launch-shen))))
+
+(defun shen.x.launcher.default-handle-result (V7398) (cond ((and (cons? V7398) (and (= success (hd V7398)) (= () (tl V7398)))) shen.x.launcher.done) ((and (cons? V7398) (and (= success (hd V7398)) (and (cons? (tl V7398)) (= () (tl (tl V7398)))))) (pr (shen.app (hd (tl V7398)) "
+" shen.a) (stoutput))) ((and (cons? V7398) (and (= error (hd V7398)) (and (cons? (tl V7398)) (= () (tl (tl V7398)))))) (pr (cn "ERROR: " (shen.app (hd (tl V7398)) "
+" shen.a)) (stoutput))) ((and (cons? V7398) (= launch-repl (hd V7398))) (shen.repl)) ((and (cons? V7398) (and (= show-help (hd V7398)) (and (cons? (tl V7398)) (= () (tl (tl V7398)))))) (pr (shen.app (hd (tl V7398)) "
+" shen.a) (stoutput))) ((and (cons? V7398) (and (= unknown-arguments (hd V7398)) (and (cons? (tl V7398)) (cons? (tl (tl V7398)))))) (pr (cn "ERROR: Invalid argument: " (shen.app (hd (tl (tl V7398))) (cn "
+Try `" (shen.app (hd (tl V7398)) " --help' for more information.
+" shen.a)) shen.a)) (stoutput))) (true (shen.f-error shen.x.launcher.default-handle-result))))
+
+(defun shen.x.launcher.main (V7399) (shen.x.launcher.default-handle-result (shen.x.launcher.launch-shen V7399)))
+

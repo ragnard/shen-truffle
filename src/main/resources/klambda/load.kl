@@ -1,59 +1,43 @@
-"Copyright (c) 2015, Mark Tarver
-
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-1. Redistributions of source code must retain the above copyright
-   notice, this list of conditions and the following disclaimer.
-2. Redistributions in binary form must reproduce the above copyright
-   notice, this list of conditions and the following disclaimer in the
-   documentation and/or other materials provided with the distribution.
-3. The name of Mark Tarver may not be used to endorse or promote products
-   derived from this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY Mark Tarver ''AS IS'' AND ANY
-EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL Mark Tarver BE LIABLE FOR ANY
-DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
-ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
-
-(defun load (V1674) (let Load (let Start (get-time run) (let Result (shen.load-help (value shen.*tc*) (read-file V1674)) (let Finish (get-time run) (let Time (- Finish Start) (let Message (shen.prhush (cn "
-run time: " (cn (str Time) " secs
-")) (stoutput)) Result))))) (let Infs (if (value shen.*tc*) (shen.prhush (cn "
+(defun load (V1262) (let W1263 (value shen.*tc*) (let W1264 (let W1265 (get-time run) (let W1266 (shen.load-help W1263 (read-file V1262)) (let W1267 (get-time run) (let W1268 (- W1267 W1265) (let W1269 (pr (cn "
+run time: " (cn (str W1268) " secs
+")) (stoutput)) W1266))))) (let W1270 (if W1263 (pr (cn "
 typechecked in " (shen.app (inferences) " inferences
-" shen.a)) (stoutput)) shen.skip) loaded)))
+" shen.a)) (stoutput)) shen.skip) loaded))))
 
-(defun shen.load-help (V1681 V1682) (cond ((= false V1681) (for-each (lambda X (shen.prhush (shen.app (shen.eval-without-macros X) "
-" shen.s) (stoutput))) V1682)) (true (let RemoveSynonyms (mapcan (lambda X (shen.remove-synonyms X)) V1682) (let Table (mapcan (lambda X (shen.typetable X)) RemoveSynonyms) (let Assume (for-each (lambda X (shen.assumetype X)) Table) (trap-error (for-each (lambda X (shen.typecheck-and-load X)) RemoveSynonyms) (lambda E (shen.unwind-types E Table)))))))))
+(defun shen.load-help (V1273 V1274) (cond ((= false V1273) (shen.eval-and-print V1274)) (true (shen.check-eval-and-print V1274))))
 
-(defun shen.remove-synonyms (V1684) (cond ((and (cons? V1684) (= shen.synonyms-help (hd V1684))) (do (eval V1684) ())) (true (cons V1684 ()))))
+(defun shen.eval-and-print (V1275) (shen.for-each (lambda Z1276 (pr (shen.app (eval-kl (shen.shen->kl Z1276)) "
+" shen.s) (stoutput))) V1275))
 
-(defun shen.typecheck-and-load (V1686) (do (nl 1) (shen.typecheck-and-evaluate V1686 (gensym A))))
+(defun shen.check-eval-and-print (V1277) (let W1278 (mapcan (lambda Z1279 (shen.typetable Z1279)) V1277) (let W1280 (trap-error (shen.assumetypes W1278) (lambda Z1281 (shen.unwind-types Z1281 W1278))) (trap-error (shen.work-through V1277) (lambda Z1282 (shen.unwind-types Z1282 W1278))))))
 
-(defun shen.typetable (V1692) (cond ((and (cons? V1692) (and (= define (hd V1692)) (cons? (tl V1692)))) (let Sig (compile (lambda Y (shen.<sig+rest> Y)) (tl (tl V1692)) (lambda E (simple-error (shen.app (hd (tl V1692)) " lacks a proper signature.
-" shen.a)))) (cons (cons (hd (tl V1692)) Sig) ()))) (true ())))
+(defun shen.typetable (V1287) (cond ((and (cons? V1287) (and (= define (hd V1287)) (and (cons? (tl V1287)) (and (cons? (tl (tl V1287))) (= { (hd (tl (tl V1287)))))))) (cons (hd (tl V1287)) (cons (shen.rectify-type (shen.type-F (hd (tl V1287)) (tl (tl (tl V1287))))) ()))) ((and (cons? V1287) (and (= define (hd V1287)) (cons? (tl V1287)))) (simple-error (cn "missing { in " (shen.app (hd (tl V1287)) "
+" shen.a)))) (true ())))
 
-(defun shen.assumetype (V1694) (cond ((cons? V1694) (declare (hd V1694) (tl V1694))) (true (shen.f_error shen.assumetype))))
+(defun shen.type-F (V1294 V1295) (cond ((and (cons? V1295) (= } (hd V1295))) ()) ((cons? V1295) (cons (hd V1295) (shen.type-F V1294 (tl V1295)))) (true (simple-error (cn "missing } in " (shen.app V1294 "
+" shen.a))))))
 
-(defun shen.unwind-types (V1701 V1702) (cond ((= () V1702) (simple-error (error-to-string V1701))) ((and (cons? V1702) (cons? (hd V1702))) (do (shen.remtype (hd (hd V1702))) (shen.unwind-types V1701 (tl V1702)))) (true (shen.f_error shen.unwind-types))))
+(defun shen.assumetypes (V1298) (cond ((= () V1298) ()) ((and (cons? V1298) (cons? (tl V1298))) (do (declare (hd V1298) (hd (tl V1298))) (shen.assumetypes (tl (tl V1298))))) (true (simple-error "implementation error in shen.assumetype"))))
 
-(defun shen.remtype (V1704) (set shen.*signedfuncs* (shen.removetype V1704 (value shen.*signedfuncs*))))
+(defun shen.unwind-types (V1303 V1304) (cond ((and (cons? V1304) (cons? (tl V1304))) (do (destroy (hd V1304)) (shen.unwind-types V1303 (tl (tl V1304))))) (true (simple-error (error-to-string V1303)))))
 
-(defun shen.removetype (V1712 V1713) (cond ((= () V1713) ()) ((and (cons? V1713) (and (cons? (hd V1713)) (= (hd (hd V1713)) V1712))) (shen.removetype (hd (hd V1713)) (tl V1713))) ((cons? V1713) (cons (hd V1713) (shen.removetype V1712 (tl V1713)))) (true (shen.f_error shen.removetype))))
+(defun shen.work-through (V1307) (cond ((= () V1307) ()) ((and (cons? V1307) (and (cons? (tl V1307)) (and (cons? (tl (tl V1307))) (= (hd (tl V1307)) (intern ":"))))) (let W1308 (shen.typecheck (hd V1307) (hd (tl (tl V1307)))) (if (= W1308 false) (shen.type-error) (let W1309 (eval-kl (shen.shen->kl (hd V1307))) (let W1310 (pr (shen.app W1309 (cn " : " (shen.app (shen.pretty-type W1308) "
+" shen.r)) shen.s) (stoutput)) (shen.work-through (tl (tl (tl V1307))))))))) ((cons? V1307) (shen.work-through (cons (hd V1307) (cons (intern ":") (cons A (tl V1307)))))) (true (simple-error "implementation error in shen.work-through"))))
 
-(defun shen.<sig+rest> (V1715) (let Parse_shen.<signature> (shen.<signature> V1715) (if (not (= (fail) Parse_shen.<signature>)) (let Parse_<!> (<!> Parse_shen.<signature>) (if (not (= (fail) Parse_<!>)) (shen.pair (hd Parse_<!>) (shen.hdtl Parse_shen.<signature>)) (fail))) (fail))))
+(defun shen.pretty-type (V1312) (cond ((and (cons? V1312) (and (cons? (hd V1312)) (and (= list (hd (hd V1312))) (and (cons? (tl (hd V1312))) (and (= () (tl (tl (hd V1312)))) (and (cons? (tl V1312)) (and (= --> (hd (tl V1312))) (and (cons? (tl (tl V1312))) (and (cons? (hd (tl (tl V1312)))) (and (= str (hd (hd (tl (tl V1312))))) (and (cons? (tl (hd (tl (tl V1312))))) (and (cons? (hd (tl (hd (tl (tl V1312)))))) (and (= list (hd (hd (tl (hd (tl (tl V1312))))))) (and (cons? (tl (hd (tl (hd (tl (tl V1312))))))) (and (= () (tl (tl (hd (tl (hd (tl (tl V1312)))))))) (and (cons? (tl (tl (hd (tl (tl V1312)))))) (and (= () (tl (tl (tl (hd (tl (tl V1312))))))) (and (= () (tl (tl (tl V1312)))) (= (hd (tl (hd V1312))) (hd (tl (hd (tl (hd (tl (tl V1312)))))))))))))))))))))))))) (cons (hd (tl (hd (tl (tl V1312))))) (cons ==> (tl (tl (hd (tl (tl V1312)))))))) ((cons? V1312) (map (lambda Z1313 (shen.pretty-type Z1313)) V1312)) (true V1312)))
 
-(defun write-to-file (V1718 V1719) (let Stream (open V1718 out) (let String (if (string? V1719) (shen.app V1719 "
+(defun shen.type-error () (simple-error "type error
+"))
 
-" shen.a) (shen.app V1719 "
+(defun bootstrap (V1314) (let W1315 (shen.klfile V1314) (let W1316 (read-file V1314) (let W1317 (open W1315 out) (let W1318 (map (lambda Z1319 (shen.partial (shen.shen->kl-h Z1319))) W1316) (let W1320 (shen.write-kl W1318 W1317) W1315))))))
 
-" shen.s)) (let Write (pr String Stream) (let Close (close Stream) V1719)))))
+(defun shen.partial (V1321) (cond ((and (cons? V1321) (and (= shen.f-error (hd V1321)) (and (cons? (tl V1321)) (= () (tl (tl V1321)))))) (cons simple-error (cons (cn "partial function " (str (hd (tl V1321)))) ()))) ((cons? V1321) (map (lambda Z1322 (shen.partial Z1322)) V1321)) (true V1321)))
 
+(defun shen.write-kl (V1325 V1326) (cond ((= () V1325) (close V1326)) ((and (cons? V1325) (cons? (hd V1325))) (shen.write-kl (tl V1325) (do (shen.write-kl-h (hd V1325) V1326) V1326))) ((cons? V1325) (shen.write-kl (tl V1325) V1326)) (true (shen.f-error shen.write-kl))))
 
+(defun shen.write-kl-h (V1329 V1330) (cond ((and (cons? V1329) (and (= defun (hd V1329)) (and (cons? (tl V1329)) (and (= fail (hd (tl V1329))) (and (cons? (tl (tl V1329))) (and (= () (hd (tl (tl V1329)))) (and (cons? (tl (tl (tl V1329)))) (= () (tl (tl (tl (tl V1329)))))))))))) (pr "(defun fail () shen.fail!)" V1330)) (true (pr (shen.app V1329 "
+
+" shen.r) V1330))))
+
+(defun shen.klfile (V1331) (cond ((= "" V1331) ".kl") ((= ".shen" V1331) ".kl") ((shen.+string? V1331) (@s (hdstr V1331) (shen.klfile (tlstr V1331)))) (true (shen.f-error shen.klfile))))
 

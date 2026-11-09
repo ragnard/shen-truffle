@@ -6,12 +6,16 @@ import com.oracle.truffle.api.source.Source;
 
 public class Builtins {
 
-    public static final Source BUILTIN_SOURCE = Source.newBuilder("").name("primitive").mimeType(Language.MIME_TYPE).build();
+    public static final Source BUILTIN_SOURCE = Source.newBuilder(Language.ID, "", "primitive").build();
 
     public static NodeFactory[] NODE_FACTORIES = new NodeFactory[] {
 
+            // host
+            com.github.ragnard.shen.klambda.nodes.builtins.host.ExitFactory.getInstance(),
+
             // symbol
             com.github.ragnard.shen.klambda.nodes.builtins.symbol.InternFactory.getInstance(),
+            com.github.ragnard.shen.klambda.nodes.builtins.symbol.PredicateFactory.getInstance(),
 
             // string
             com.github.ragnard.shen.klambda.nodes.builtins.string.ConcatFactory.getInstance(),
@@ -54,6 +58,11 @@ public class Builtins {
             com.github.ragnard.shen.klambda.nodes.builtins.stream.CloseFactory.getInstance(),
             com.github.ragnard.shen.klambda.nodes.builtins.stream.ReadByteFactory.getInstance(),
             com.github.ragnard.shen.klambda.nodes.builtins.stream.WriteByteFactory.getInstance(),
+            com.github.ragnard.shen.klambda.nodes.builtins.stream.CharStInputFactory.getInstance(),
+            com.github.ragnard.shen.klambda.nodes.builtins.stream.CharStOutputFactory.getInstance(),
+            com.github.ragnard.shen.klambda.nodes.builtins.stream.CharStreamFactory.getInstance(),
+            com.github.ragnard.shen.klambda.nodes.builtins.stream.ReadUnitStringFactory.getInstance(),
+            com.github.ragnard.shen.klambda.nodes.builtins.stream.WriteStringFactory.getInstance(),
 
             // time
             com.github.ragnard.shen.klambda.nodes.builtins.time.GetTimeFactory.getInstance(),
@@ -68,6 +77,7 @@ public class Builtins {
             com.github.ragnard.shen.klambda.nodes.builtins.arithmetic.LessThanFactory.getInstance(),
             com.github.ragnard.shen.klambda.nodes.builtins.arithmetic.LessThanOrEqualFactory.getInstance(),
             com.github.ragnard.shen.klambda.nodes.builtins.arithmetic.NumberPredicateFactory.getInstance(),
+            com.github.ragnard.shen.klambda.nodes.builtins.arithmetic.NormaliseNumberFactory.getInstance(),
 
             // integer
             com.github.ragnard.shen.klambda.nodes.builtins.integer.PredicateFactory.getInstance(),

@@ -65,6 +65,7 @@ public class Reader {
         return list;
     }
 
+    /** KLambda strings have no escape syntax: every character up to the closing quote is literal. */
     private static String readString(PushbackReader r) throws IOException {
         StringBuilder sb = new StringBuilder();
         while(true) {
