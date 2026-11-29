@@ -1,0 +1,93 @@
+"Copyright (c) 2026 Bruno Deferrari. All rights reserved.
+BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause"
+
+(defun shen.x.namespaces.initialise () (do (shen.x.namespaces.handlers shen.x.namespaces.*syntax-handlers*) (do (shen.x.namespaces.handlers shen.x.namespaces.*definition-handlers*) (shen.register-source-form shen.x.namespace (lambda Z7687 (shen.x.namespaces.expand Z7687))))))
+
+(defun shen.x.namespaces.handlers (V7688) (trap-error (value V7688) (lambda Z7689 (set V7688 ()))))
+
+(defun shen.x.namespaces.register-syntax (V7690 V7691) (shen.x.namespaces.register V7690 V7691 shen.x.namespaces.*syntax-handlers*))
+
+(defun shen.x.namespaces.unregister-syntax (V7692) (shen.x.namespaces.unregister V7692 shen.x.namespaces.*syntax-handlers*))
+
+(defun shen.x.namespaces.register-definitions (V7693 V7694) (shen.x.namespaces.register V7693 V7694 shen.x.namespaces.*definition-handlers*))
+
+(defun shen.x.namespaces.unregister-definitions (V7695) (shen.x.namespaces.unregister V7695 shen.x.namespaces.*definition-handlers*))
+
+(defun shen.x.namespaces.register (V7700 V7701 V7702) (cond ((shen.x.namespaces.name? V7700) (do (set V7702 (shen.update-assoc V7700 V7701 (shen.x.namespaces.handlers V7702))) V7700)) (true (simple-error (cn "invalid namespace syntax head: " (shen.app V7700 "
+" shen.s))))))
+
+(defun shen.x.namespaces.unregister (V7703 V7704) (do (set V7704 (remove (assoc V7703 (shen.x.namespaces.handlers V7704)) (shen.x.namespaces.handlers V7704))) V7703))
+
+(defun shen.x.namespaces.syntax-arguments (V7705 V7706) (let W7707 (assoc V7705 (value shen.x.namespaces.*syntax-handlers*)) (if (empty? W7707) V7706 (let W7708 (tl W7707) (shen.x.namespaces.syntax-tail V7705 (W7708 (cons V7705 V7706)))))))
+
+(defun shen.x.namespaces.syntax-tail (V7710 V7711) (cond ((and (cons? V7711) (and (= V7710 (hd V7711)) (shen.source-form-list? (tl V7711)))) (tl V7711)) (true (simple-error (cn "namespace syntax handler for " (shen.app V7710 (cn " must preserve its head and return a proper form: " (shen.app V7711 "
+" shen.s)) shen.s))))))
+
+(defun shen.x.namespaces.check-introduced (V7714 V7715 V7716 V7717) (cond ((tuple? V7717) (let W7718 (assoc V7714 (value shen.x.namespaces.*definition-handlers*)) (if (empty? W7718) shen.x.namespaces.skip (let W7719 (tl W7718) (shen.x.namespaces.check-names (shen.x.namespaces.external-symbols (W7719 (cons V7714 V7715))) V7716 (snd V7717)))))) (true (shen.f-error shen.x.namespaces.check-introduced))))
+
+(defun shen.x.namespaces.check-names (V7724 V7725 V7726) (cond ((= () V7724) shen.x.namespaces.skip) ((cons? V7724) (if (shen.x.namespaces.imported? (hd V7724) V7725 V7726) (simple-error (shen.app (hd V7724) " is imported and cannot be defined here
+" shen.s)) (shen.x.namespaces.check-names (tl V7724) V7725 V7726))) (true (shen.f-error shen.x.namespaces.check-names))))
+
+(defun shen.x.namespaces.expand (V7727) (cond ((and (cons? V7727) (and (= shen.x.namespace (hd V7727)) (and (cons? (tl V7727)) (shen.x.namespaces.name? (hd (tl V7727)))))) (shen.x.namespaces.header (hd (tl V7727)) (tl (tl V7727)) () () () ())) (true (simple-error (cn "invalid namespace: " (shen.app V7727 "
+" shen.s))))))
+
+(defun shen.x.namespaces.header (V7734 V7735 V7736 V7737 V7738 V7739) (cond ((and (cons? V7735) (and (cons? (hd V7735)) (and (= use (hd (hd V7735))) (and (cons? (tl (hd V7735))) (= () (tl (tl (hd V7735)))))))) (shen.x.namespaces.header V7734 (tl V7735) (shen.x.namespaces.add-use (hd (tl (hd V7735))) (hd (tl (hd V7735))) V7736) V7737 V7738 V7739)) ((and (cons? V7735) (and (cons? (hd V7735)) (and (= use (hd (hd V7735))) (and (cons? (tl (hd V7735))) (and (cons? (tl (tl (hd V7735)))) (and (= => (hd (tl (tl (hd V7735))))) (and (cons? (tl (tl (tl (hd V7735))))) (= () (tl (tl (tl (tl (hd V7735))))))))))))) (shen.x.namespaces.header V7734 (tl V7735) (shen.x.namespaces.add-use (hd (tl (hd V7735))) (hd (tl (tl (tl (hd V7735))))) V7736) V7737 V7738 V7739)) ((and (cons? V7735) (and (cons? (hd V7735)) (and (= import (hd (hd V7735))) (and (cons? (tl (hd V7735))) (shen.x.namespaces.name? (hd (tl (hd V7735)))))))) (shen.x.namespaces.header V7734 (tl V7735) V7736 (shen.x.namespaces.add-imports (shen.x.namespaces.imports (hd (tl (hd V7735))) (shen.x.namespaces.renames (tl (tl (hd V7735))))) V7737) V7738 V7739)) ((and (cons? V7735) (and (cons? (hd V7735)) (= shadow (hd (hd V7735))))) (shen.x.namespaces.header V7734 (tl V7735) V7736 (shen.x.namespaces.add-imports (shen.x.namespaces.shadows (str V7734) (tl (hd V7735))) V7737) V7738 V7739)) ((and (cons? V7735) (and (cons? (hd V7735)) (= export (hd (hd V7735))))) (shen.x.namespaces.header V7734 (tl V7735) V7736 V7737 (append V7738 (shen.x.namespaces.renames (tl (hd V7735)))) V7739)) ((and (cons? V7735) (and (cons? (hd V7735)) (and (= externals (hd (hd V7735))) (and (cons? (tl (hd V7735))) (= () (tl (tl (hd V7735)))))))) (shen.x.namespaces.header V7734 (tl V7735) V7736 V7737 V7738 (union (shen.x.namespaces.external-symbols (eval (hd (tl (hd V7735))))) V7739))) ((and (cons? V7735) (and (cons? (hd V7735)) (shen.x.namespaces.directive? (hd (hd V7735))))) (simple-error (cn "invalid namespace directive: " (shen.app (hd V7735) "
+" shen.s)))) (true (let W7740 (str V7734) (let W7741 (@p V7736 V7737) (let W7742 (shen.x.namespaces.body-forms V7735) (let W7743 (do (shen.x.namespaces.check-imports V7737 V7739) (shen.x.namespaces.check-definitions W7742 W7740 V7737 V7739)) (let W7744 (shen.x.namespaces.publish V7734 (shen.x.namespaces.published V7738 W7740 W7741 V7739)) (let W7745 (shen.x.namespaces.qualify-list W7742 W7740 W7741 V7739) (do (shen.record-external V7734 V7739) (do (shen.record-internal V7734 () (snd W7745)) (fst W7745))))))))))))
+
+(defun shen.x.namespaces.directive? (V7746) (element? V7746 (cons use (cons import (cons export (cons shadow (cons externals ())))))))
+
+(defun shen.x.namespaces.add-use (V7749 V7750 V7751) (cond ((and (shen.x.namespaces.name? V7749) (and (shen.x.namespaces.name? V7750) (empty? (assoc V7750 V7751)))) (cons (cons V7750 V7749) V7751)) (true (simple-error (cn "invalid or duplicate namespace use: " (shen.app V7749 (cn " => " (shen.app V7750 "
+" shen.s)) shen.s))))))
+
+(defun shen.x.namespaces.renames (V7752) (cond ((= () V7752) ()) ((and (cons? V7752) (and (cons? (tl V7752)) (and (= => (hd (tl V7752))) (and (cons? (tl (tl V7752))) (and (shen.x.namespaces.name? (hd V7752)) (shen.x.namespaces.name? (hd (tl (tl V7752))))))))) (cons (cons (hd V7752) (hd (tl (tl V7752)))) (shen.x.namespaces.renames (tl (tl (tl V7752)))))) ((and (cons? V7752) (and (shen.x.namespaces.name? (hd V7752)) (not (= (hd V7752) =>)))) (cons (cons (hd V7752) (hd V7752)) (shen.x.namespaces.renames (tl V7752)))) (true (simple-error (cn "invalid namespace names: " (shen.app V7752 "
+" shen.s))))))
+
+(defun shen.x.namespaces.imports (V7755 V7756) (cond ((= () V7756) ()) ((and (cons? V7756) (cons? (hd V7756))) (cons (cons (tl (hd V7756)) (shen.x.namespaces.exported V7755 (hd (hd V7756)))) (shen.x.namespaces.imports V7755 (tl V7756)))) (true (shen.f-error shen.x.namespaces.imports))))
+
+(defun shen.x.namespaces.shadows (V7761 V7762) (cond ((= () V7762) ()) ((and (cons? V7762) (shen.x.namespaces.name? (hd V7762))) (cons (cons (hd V7762) (shen.intern-in-package V7761 (hd V7762))) (shen.x.namespaces.shadows V7761 (tl V7762)))) (true (simple-error (cn "invalid namespace names: " (shen.app V7762 "
+" shen.s))))))
+
+(defun shen.x.namespaces.add-imports (V7769 V7770) (cond ((= () V7769) V7770) ((and (cons? V7769) (and (cons? (hd V7769)) (empty? (assoc (hd (hd V7769)) V7770)))) (shen.x.namespaces.add-imports (tl V7769) (cons (hd V7769) V7770))) ((and (cons? V7769) (cons? (hd V7769))) (simple-error (shen.app (hd (hd V7769)) " is imported or shadowed twice
+" shen.s))) (true (shen.f-error shen.x.namespaces.add-imports))))
+
+(defun shen.x.namespaces.check-imports (V7777 V7778) (cond ((= () V7777) shen.x.namespaces.skip) ((and (cons? V7777) (and (cons? (hd V7777)) (element? (hd (hd V7777)) V7778))) (simple-error (shen.app (hd (hd V7777)) " is both external and imported
+" shen.s))) ((cons? V7777) (shen.x.namespaces.check-imports (tl V7777) V7778)) (true (shen.f-error shen.x.namespaces.check-imports))))
+
+(defun shen.x.namespaces.check-definitions (V7793 V7794 V7795 V7796) (cond ((= () V7793) shen.x.namespaces.skip) ((and (cons? V7793) (and (cons? (hd V7793)) (and (= datatype (hd (hd V7793))) (and (cons? (tl (hd V7793))) (and (shen.sysfunc? (hd (tl (hd V7793)))) (and (not (element? (hd (tl (hd V7793))) V7796)) (empty? (assoc (hd (tl (hd V7793))) V7795)))))))) (simple-error (cn "datatype label " (shen.app (hd (tl (hd V7793))) " is a system name: shadow it
+" shen.s)))) ((and (cons? V7793) (and (cons? (hd V7793)) (and (cons? (tl (hd V7793))) (and (element? (hd (hd V7793)) (cons define (cons defmacro (cons defprolog (cons defcc (cons datatype ())))))) (shen.x.namespaces.imported? (hd (tl (hd V7793))) V7794 V7795))))) (simple-error (shen.app (hd (tl (hd V7793))) " is imported and cannot be defined here
+" shen.s))) ((cons? V7793) (shen.x.namespaces.check-definitions (tl V7793) V7794 V7795 V7796)) (true (shen.f-error shen.x.namespaces.check-definitions))))
+
+(defun shen.x.namespaces.imported? (V7797 V7798 V7799) (let W7800 (assoc V7797 V7799) (and (cons? W7800) (not (= (tl W7800) (shen.intern-in-package V7798 V7797))))))
+
+(defun shen.x.namespaces.body-forms (V7803) (cond ((and (cons? V7803) (and (cons? (hd V7803)) (shen.x.namespaces.directive? (hd (hd V7803))))) (simple-error (cn "namespace directive after body: " (shen.app (hd (hd V7803)) "
+" shen.s)))) ((cons? V7803) (cons (hd V7803) (shen.x.namespaces.body-forms (tl V7803)))) ((= () V7803) ()) (true (shen.f-error shen.x.namespaces.body-forms))))
+
+(defun shen.x.namespaces.name? (V7804) (and (symbol? V7804) (not (variable? V7804))))
+
+(defun shen.x.namespaces.external-symbols (V7805) (cond ((= () V7805) ()) ((and (cons? V7805) (shen.x.namespaces.name? (hd V7805))) (cons (hd V7805) (shen.x.namespaces.external-symbols (tl V7805)))) (true (simple-error (cn "externals expects a list of non-variable symbols: " (shen.app V7805 "
+" shen.s))))))
+
+(defun shen.x.namespaces.interface (V7806) (trap-error (get V7806 shen.x.namespaces.exports (value *property-vector*)) (lambda Z7807 ())))
+
+(defun shen.x.namespaces.exported (V7808 V7809) (let W7810 (shen.x.namespaces.interface V7808) (let W7811 (assoc V7809 W7810) (if (cons? W7811) (tl W7811) (if (empty? W7810) (shen.intern-in-package (str V7808) V7809) (simple-error (shen.app V7808 (cn " does not export " (shen.app V7809 "
+" shen.a)) shen.a)))))))
+
+(defun shen.x.namespaces.published (V7820 V7821 V7822 V7823) (cond ((= () V7820) ()) ((and (cons? V7820) (and (cons? (hd V7820)) (and (= (hd (hd V7820)) (tl (hd V7820))) (shen.x.namespaces.through-use? (tl (hd V7820)) V7821 V7822 V7823)))) (simple-error (cn "export " (shen.app (tl (hd V7820)) (cn " needs a name of its own: " (shen.app (tl (hd V7820)) " => Name
+" shen.s)) shen.s)))) ((and (cons? V7820) (cons? (hd V7820))) (cons (cons (tl (hd V7820)) (fst (shen.x.namespaces.qualify (hd (hd V7820)) V7821 V7822 V7823))) (shen.x.namespaces.published (tl V7820) V7821 V7822 V7823))) (true (shen.f-error shen.x.namespaces.published))))
+
+(defun shen.x.namespaces.through-use? (V7824 V7825 V7826 V7827) (cond ((tuple? V7826) (and (shen.internal? V7824 V7825 V7827) (and (empty? (assoc V7824 (snd V7826))) (cons? (shen.x.namespaces.use-name V7824 (fst V7826)))))) (true (shen.f-error shen.x.namespaces.through-use?))))
+
+(defun shen.x.namespaces.publish (V7830 V7831) (cond ((= () V7831) shen.x.namespaces.skip) (true (put V7830 shen.x.namespaces.exports (shen.x.namespaces.merge-exports V7831 (shen.x.namespaces.interface V7830)) (value *property-vector*)))))
+
+(defun shen.x.namespaces.merge-exports (V7834 V7835) (cond ((= () V7834) V7835) ((and (cons? V7834) (element? (hd V7834) V7835)) (shen.x.namespaces.merge-exports (tl V7834) V7835)) ((and (cons? V7834) (and (cons? (hd V7834)) (cons? (assoc (hd (hd V7834)) V7835)))) (simple-error (shen.app (hd (hd V7834)) " is already exported as something else
+" shen.s))) ((cons? V7834) (shen.x.namespaces.merge-exports (tl V7834) (cons (hd V7834) V7835))) (true (shen.f-error shen.x.namespaces.merge-exports))))
+
+(defun shen.x.namespaces.qualify (V7857 V7858 V7859 V7860) (cond ((and (cons? V7857) (and (= protect (hd V7857)) (and (cons? (tl V7857)) (= () (tl (tl V7857)))))) (@p V7857 ())) ((and (cons? V7857) (and (= with-externals (hd V7857)) (and (cons? (tl V7857)) (and (cons? (tl (tl V7857))) (= () (tl (tl (tl V7857)))))))) (shen.x.namespaces.qualify (hd (tl (tl V7857))) V7858 V7859 (union (shen.x.namespaces.external-symbols (eval (hd (tl V7857)))) V7860))) ((and (cons? V7857) (= with-externals (hd V7857))) (simple-error (cn "invalid with-externals: " (shen.app (tl V7857) "
+" shen.s)))) ((cons? V7857) (let W7861 (shen.x.namespaces.qualify (hd V7857) V7858 V7859 V7860) (let W7862 (shen.x.namespaces.check-introduced (fst W7861) (tl V7857) V7858 V7859) (let W7863 (shen.x.namespaces.syntax-arguments (fst W7861) (tl V7857)) (let W7864 (shen.x.namespaces.qualify-list W7863 V7858 V7859 V7860) (@p (cons (fst W7861) (fst W7864)) (union (snd W7861) (snd W7864)))))))) ((and (tuple? V7859) (and (cons? (assoc V7857 (snd V7859))) (not (element? V7857 V7860)))) (@p (tl (assoc V7857 (snd V7859))) ())) ((and (tuple? V7859) (shen.internal? V7857 V7858 V7860)) (let W7865 (shen.x.namespaces.use-name V7857 (fst V7859)) (if (cons? W7865) (@p (shen.x.namespaces.exported (hd (tl W7865)) (intern (tl (tl W7865)))) ()) (@p (shen.intern-in-package V7858 V7857) (cons V7857 ()))))) (true (@p V7857 ()))))
+
+(defun shen.x.namespaces.qualify-list (V7866 V7867 V7868 V7869) (cond ((cons? V7866) (let W7870 (shen.x.namespaces.qualify (hd V7866) V7867 V7868 V7869) (let W7871 (shen.x.namespaces.qualify-list (tl V7866) V7867 V7868 V7869) (@p (cons (fst W7870) (fst W7871)) (union (snd W7870) (snd W7871)))))) (true (shen.x.namespaces.qualify V7866 V7867 V7868 V7869))))
+
+(defun shen.x.namespaces.use-name (V7874 V7875) (cond ((= () V7875) ()) ((and (cons? V7875) (cons? (hd V7875))) (let W7876 (shen.x.namespaces.use-name V7874 (tl V7875)) (let W7877 (shen.x.namespaces.member-after (str (hd (hd V7875))) (str V7874)) (if (and (string? W7877) (or (empty? W7876) (shen.internal-to-P? (str (hd W7876)) (str (hd (hd V7875)))))) (cons (hd (hd V7875)) (cons (tl (hd V7875)) W7877)) W7876)))) (true (shen.f-error shen.x.namespaces.use-name))))
+
+(defun shen.x.namespaces.member-after (V7883 V7884) (cond ((and (= "" V7883) (and (shen.+string? V7884) (and (= "." (hdstr V7884)) (not (= (tlstr V7884) ""))))) (tlstr V7884)) ((and (shen.+string? V7883) (and (shen.+string? V7884) (= (hdstr V7883) (hdstr V7884)))) (shen.x.namespaces.member-after (tlstr V7883) (tlstr V7884))) (true false)))
+

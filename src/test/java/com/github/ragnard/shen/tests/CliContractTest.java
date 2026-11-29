@@ -16,7 +16,7 @@ class CliContractTest {
     void versionAndHelpAreSuccessful() throws Exception {
         ProcessResult version = invoke("--version");
         assertEquals(0, version.status());
-        assertTrue(version.output().contains("43.4"));
+        assertTrue(version.output().contains("Shen " + com.github.ragnard.shen.Kernels.selected()));
         ProcessResult help = invoke("--help");
         assertEquals(0, help.status());
         assertTrue(help.output().toLowerCase().contains("usage"));

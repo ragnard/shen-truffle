@@ -1,0 +1,35 @@
+(defun shen.dict (V4222) (cond ((< V4222 1) (simple-error (cn "invalid initial dict size: " (shen.app V4222 "" shen.s)))) (true (let W4223 (absvector (+ 3 V4222)) (let W4224 (address-> W4223 0 shen.dictionary) (let W4225 (address-> W4223 1 V4222) (let W4226 (address-> W4223 2 0) (let W4227 (shen.fillvector W4223 3 (+ 2 V4222) ()) W4223))))))))
+
+(defun shen.dict? (V4228) (and (absvector? V4228) (= (trap-error (<-address V4228 0) (lambda Z4229 shen.not-dictionary)) shen.dictionary)))
+
+(defun shen.dict-capacity (V4230) (<-address V4230 1))
+
+(defun shen.dict-count (V4231) (<-address V4231 2))
+
+(defun shen.dict-count-> (V4232 V4233) (address-> V4232 2 V4233))
+
+(defun shen.<-dict-bucket (V4234 V4235) (<-address V4234 (+ 3 V4235)))
+
+(defun shen.dict-bucket-> (V4236 V4237 V4238) (address-> V4236 (+ 3 V4237) V4238))
+
+(defun shen.dict-update-count (V4239 V4240 V4241) (let W4242 (- (length V4241) (length V4240)) (shen.dict-count-> V4239 (+ W4242 (shen.dict-count V4239)))))
+
+(defun shen.dict-index (V4243 V4244) (let W4245 (shen.dict-capacity V4243) (let W4246 (hash V4244 (+ 1 W4245)) (if (and (> W4246 0) (<= W4246 W4245)) (- W4246 1) 0))))
+
+(defun shen.dict-> (V4247 V4248 V4249) (let W4250 (shen.dict-index V4247 V4248) (let W4251 (shen.<-dict-bucket V4247 W4250) (let W4252 (shen.assoc-set V4248 V4249 W4251) (let W4253 (shen.dict-bucket-> V4247 W4250 W4252) (let W4254 (shen.dict-update-count V4247 W4251 W4252) V4249))))))
+
+(defun shen.<-dict (V4255 V4256) (let W4257 (shen.dict-index V4255 V4256) (let W4258 (shen.<-dict-bucket V4255 W4257) (let W4259 (assoc V4256 W4258) (if (empty? W4259) (simple-error (cn "value " (shen.app V4256 " not found in dict
+" shen.a))) (tl W4259))))))
+
+(defun shen.dict-rm (V4260 V4261) (let W4262 (shen.dict-index V4260 V4261) (let W4263 (shen.<-dict-bucket V4260 W4262) (let W4264 (shen.assoc-rm V4261 W4263) (let W4265 (shen.dict-bucket-> V4260 W4262 W4264) (let W4266 (shen.dict-update-count V4260 W4263 W4264) V4261))))))
+
+(defun shen.dict-fold (V4267 V4268 V4269) (let W4270 (shen.dict-capacity V4268) (shen.dict-fold-h V4267 V4268 V4269 0 W4270)))
+
+(defun shen.dict-fold-h (V4272 V4273 V4274 V4275 V4276) (cond ((= V4275 V4276) V4274) (true (let W4277 (shen.<-dict-bucket V4273 V4275) (let W4278 (shen.bucket-fold V4272 W4277 V4274) (shen.dict-fold-h V4272 V4273 W4278 (+ 1 V4275) V4276))))))
+
+(defun shen.bucket-fold (V4279 V4280 V4281) (cond ((= () V4280) V4281) ((and (cons? V4280) (cons? (hd V4280))) (((V4279 (hd (hd V4280))) (tl (hd V4280))) (shen.bucket-fold V4279 (tl V4280) V4281))) (true (shen.f-error shen.bucket-fold))))
+
+(defun shen.dict-keys (V4282) (shen.dict-fold (lambda Z4283 (lambda Z4284 (lambda Z4285 (cons Z4283 Z4285)))) V4282 ()))
+
+(defun shen.dict-values (V4286) (shen.dict-fold (lambda Z4287 (lambda Z4288 (lambda Z4289 (cons Z4288 Z4289)))) V4286 ()))
+

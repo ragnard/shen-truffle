@@ -1,13 +1,13 @@
 # shen-truffle
 
-`shen-truffle` is a Shen implementation (ShenOSKernel 43.4) built on the GraalVM Truffle
+`shen-truffle` is a Shen implementation (ShenOSKernel 43.7 and 43.4) built on the GraalVM Truffle
 language framework. It is an embeddable Polyglot language and a small command
 line program, suitable for use directly or as a Bifrost/Yggdrasil backend.
 
 The runtime targets GraalVM 25 (Java 25) and keeps Shen's KLambda evaluator,
 closures, currying, tail calls, Prolog, and standard library semantics. The
-ShenOSKernel 43.4 kernel and standard-library sources are packaged with the assembled
-distribution, so an installed launcher does not depend on a checkout.
+kernel and standard-library sources of every supported ShenOSKernel are packaged
+with the assembled distribution, so an installed launcher does not depend on a checkout.
 
 ## Quick start
 
@@ -43,6 +43,37 @@ shen-truffle --help | --version
 Top-level `-e` and `-l` remain accepted for compatibility with older scripts.
 `--version` reports the Shen kernel, port, Java, and GraalVM versions.
 
+## Kernel versions
+
+The distribution carries ShenOSKernel **43.7** (default) and **43.4**. Select
+one at run time with the `SHEN_KERNEL` environment variable (or the
+`shen.kernel` system property, which takes precedence); this works for the
+Native Image too. `(version)` and `--version` report the selection, and an
+unknown version is an error that lists the supported ones.
+
+```sh
+SHEN_KERNEL=43.4 scripts/shen-truffle eval -e '(version)'
+```
+
+Yggdrasil slices bring their own `kernel.kl`, so the selection does not apply
+to them. The builder is certified for 43.4 and 43.7, warns for any other
+`kernel-version`, and fails on a `manifest-version` it does not know.
+
+### Adding a kernel
+
+1. Record the release archive's SHA-256 in `scripts/fetch-kernel.sh` and run
+   `scripts/fetch-kernel.sh <version>`. This creates the `klambda/`, `stlib/`
+   and `kernel-tests/` directories for it.
+2. Add the version to `SUPPORTED` in `Kernels.java` (and `DEFAULT` if it
+   becomes the default), to the builder's `CERTIFIED` list once its slices are
+   tested, and to the CI matrix.
+3. Diff its `klambda/` against the previous release and check every function
+   the port overrides (`pr`, `symbol?`, `hash` and the REPL reader in
+   `ShenRuntime`).
+4. Write the corpus's pass count to
+   `src/test/resources/kernel-tests/<version>/EXPECTED_PASSES`, update the
+   provenance table, and run `mvn -Pshen verify`.
+
 ## Embedding
 
 Java applications can use `com.github.ragnard.shen.ShenRuntime`:
@@ -62,13 +93,14 @@ Contexts are single-thread confined; create one runtime per concurrent thread.
 
 ```sh
 mvn -B verify                         # compile, unit tests, package checks
-mvn -B -Pshen verify                  # run the vendored ShenOSKernel 43.4 kernel suite
+mvn -B -Pshen verify                  # also run every supported kernel's own suite
+SHEN_KERNEL=43.4 mvn -B -Pshen verify # run the port tests and suite on one kernel
 mvn -B -Pnative package               # optional Native Image distribution
 scripts/shen-truffle --version
 ```
 
-The `shen` Maven profile runs the vendored ShenOSKernel 43.4 kernel test suite
-and requires a zero-failure report. Bifrost exercises the CLI, arithmetic,
+The `shen` Maven profile runs each vendored ShenOSKernel test suite (or only the
+one `SHEN_KERNEL` names) and requires a zero-failure report. Bifrost exercises the CLI, arithmetic,
 recursion, errors, quiet mode, and file behavior. Yggdrasil exposes `truffle`
 (a relocatable JVM app directory) and `truffle-native` (a standalone Native
 Image executable) targets.
@@ -76,11 +108,11 @@ Image executable) targets.
 ## Project layout
 
 * `src/main/java` — Truffle AST, parser, runtime, and Polyglot entry point.
-* `src/main/resources/klambda` — ShenOSKernel 43.4 KLambda (kernel, `stlib.kl`,
-  extensions); see its `PROVENANCE.md` for the source, checksum and boot order.
-* `src/main/resources/stlib` — bundled standard-library sources (the runtime
-  boots the precompiled `klambda/stlib.kl`).
-* `src/test/resources/kernel-tests` — vendored ShenOSKernel 43.4 kernel tests.
+* `src/main/resources/klambda/<version>` — each ShenOSKernel's KLambda (kernel,
+  `stlib.kl`, extensions); see `PROVENANCE.md` for sources and checksums.
+* `src/main/resources/stlib/<version>` — bundled standard-library sources (the
+  runtime boots the precompiled `klambda/<version>/stlib.kl`).
+* `src/test/resources/kernel-tests/<version>` — vendored kernel tests.
 * `scripts/` — portable POSIX and Windows launchers.
 
 ## License and acknowledgements

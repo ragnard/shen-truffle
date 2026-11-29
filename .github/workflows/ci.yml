@@ -40,9 +40,15 @@ jobs:
         run: scripts\shen-truffle.cmd --version
 
   certify:
-    name: Shen 42.0 certification gate
+    name: ShenOSKernel ${{ matrix.kernel }} certification
     runs-on: ubuntu-latest
     needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        kernel: ['43.4', '43.7']
+    env:
+      SHEN_KERNEL: ${{ matrix.kernel }}
     steps:
       - uses: actions/checkout@v6
       - name: Set up GraalVM 25.2
@@ -52,8 +58,12 @@ jobs:
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
           cache: maven
-      - name: Run vendored canonical certification suite
+      - name: Verify the vendored kernel against its release
+        run: scripts/fetch-kernel.sh --check "$SHEN_KERNEL"
+      - name: Run port tests and the vendored certification suite
         run: mvn --batch-mode --no-transfer-progress -Pshen verify
+      - name: Check the selected kernel
+        run: test "$(scripts/shen-truffle eval -e '(version)')" = "$SHEN_KERNEL"
 
   native-image:
     name: Native Image smoke test
@@ -81,3 +91,6 @@ jobs:
         run: |
           ./target/shen-truffle-native --version
           test "$(./target/shen-truffle-native eval -e '(+ 40 2)')" = 42
+          for k in 43.4 43.7; do
+            test "$(SHEN_KERNEL=$k ./target/shen-truffle-native eval -e '(version)')" = "$k"
+          done

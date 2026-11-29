@@ -3,13 +3,18 @@ package com.github.ragnard.shen;
 import java.io.IOException;
 import java.nio.file.Path;
 
-/** Command-line entry point for Shen (ShenOSKernel 43.4). */
+/** Command-line entry point for Shen (see {@link Kernels} for the kernel selection). */
 public final class Shen {
     private final ShenRuntime embedded;
     public Shen() { embedded = ShenRuntime.builder().build(); }
     public Object eval(String source) { return embedded.eval(source); }
 
     public static void main(String[] args) {
+        try {
+            Kernels.selected();
+        } catch (IllegalArgumentException e) {
+            System.exit(error(e.getMessage()));
+        }
         if (args.length > 0 && ("--help".equals(args[0]) || "-h".equals(args[0]))) {
             usage();
             return;
@@ -70,7 +75,7 @@ public final class Shen {
 
     private static int error(String s) { System.err.println("ERROR: " + s); return 1; }
     private static void version() {
-        System.out.println("Shen 43.4 (shen-truffle, GraalVM " + System.getProperty("java.vm.version") + ")");
+        System.out.println("Shen " + Kernels.selected() + " (shen-truffle, GraalVM " + System.getProperty("java.vm.version") + ")");
     }
     private static void usage() {
         System.out.println("Usage: shen-truffle [--help|--version] [repl|script FILE [ARGS...]|eval OPTIONS]");
