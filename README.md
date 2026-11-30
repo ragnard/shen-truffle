@@ -92,6 +92,10 @@ Contexts are single-thread confined; create one runtime per concurrent thread.
 
 ## Building and testing
 
+There is no hosted CI. Run the checks below before merging, with GraalVM 25.2
+(`nix develop` provides it); a GraalVM older than the Truffle dependencies fails
+the Native Image version check.
+
 ```sh
 mvn -B verify                         # compile, unit tests, package checks
 mvn -B -Pshen verify                  # also run every supported kernel's own suite
