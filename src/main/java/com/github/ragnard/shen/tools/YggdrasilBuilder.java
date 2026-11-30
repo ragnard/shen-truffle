@@ -15,12 +15,13 @@ import java.util.*;
 public final class YggdrasilBuilder {
     /** Tarver Shen 42.0 distribution emitted by Yggdrasil stage 1 before its 43.1 upgrade. */
     private static final String LEGACY_KERNEL_VERSION = "42-s42.20260825";
-    /** ShenOSKernel 43.4 slices; any "43.4..." identity is accepted. */
-    private static final String KERNEL_VERSION = "43.4";
+    /** ShenOSKernel releases whose slices are certified, including suffixed identities. */
+    private static final List<String> CERTIFIED = List.of("43.4", "43.7");
 
-    /** The packager is kernel-agnostic; it only refuses slices from unrelated kernel lines. */
-    static boolean supportedKernelVersion(String v) {
-        return v.equals(LEGACY_KERNEL_VERSION) || v.equals(KERNEL_VERSION) || v.startsWith(KERNEL_VERSION + "-") || v.startsWith(KERNEL_VERSION + ".");
+    /** The packager is kernel-agnostic: certification only decides whether it warns. */
+    static boolean certifiedKernelVersion(String v) {
+        return v.equals(LEGACY_KERNEL_VERSION)
+                || CERTIFIED.stream().anyMatch(c -> v.equals(c) || v.startsWith(c + "-") || v.startsWith(c + "."));
     }
     private YggdrasilBuilder() {}
 
@@ -128,7 +129,7 @@ public final class YggdrasilBuilder {
     static final class Manifest {
         final String source; String kernel="kernel.kl"; String init; final List<String> users=new ArrayList<>();
         private Manifest(String s){source=s;}
-        static Manifest read(Path dir) throws IOException { Path p=dir.resolve("yggdrasil.manifest.txt"); if(!Files.isRegularFile(p)) throw new IOException("missing yggdrasil.manifest.txt"); Manifest m=new Manifest(Files.readString(p)); for(String raw:m.source.split("\\R")){String l=raw.trim();if(l.isEmpty()||l.startsWith("#"))continue;int n=l.indexOf('=');if(n<=0)throw new IOException("malformed manifest line: "+raw);String k=l.substring(0,n).trim(),v=l.substring(n+1).trim();switch(k){case "manifest-version": if(!v.equals("3")&&!v.equals("4"))throw new IOException("unsupported manifest-version "+v);break;case "kernel-version": if(!supportedKernelVersion(v))throw new IOException("expected kernel-version "+KERNEL_VERSION+" (or "+LEGACY_KERNEL_VERSION+"), got "+v);break;case "kernel":m.kernel=v;break;case "init":m.init=v;break;case "user":m.users.add(v);break;default:}}
+        static Manifest read(Path dir) throws IOException { Path p=dir.resolve("yggdrasil.manifest.txt"); if(!Files.isRegularFile(p)) throw new IOException("missing yggdrasil.manifest.txt"); Manifest m=new Manifest(Files.readString(p)); for(String raw:m.source.split("\\R")){String l=raw.trim();if(l.isEmpty()||l.startsWith("#"))continue;int n=l.indexOf('=');if(n<=0)throw new IOException("malformed manifest line: "+raw);String k=l.substring(0,n).trim(),v=l.substring(n+1).trim();switch(k){case "manifest-version": if(!v.equals("3")&&!v.equals("4"))throw new IOException("unsupported manifest-version "+v);break;case "kernel-version": if(!certifiedKernelVersion(v))System.err.println("warning: kernel-version "+v+" is not certified (certified: "+String.join(", ",CERTIFIED)+"); building anyway");break;case "kernel":m.kernel=v;break;case "init":m.init=v;break;case "user":m.users.add(v);break;default:}}
             List<String> fs=m.files(); Set<String> seen=new HashSet<>(); for(String f:fs){Path q=dir.resolve(f).normalize();if(q.getParent()==null||!q.startsWith(dir)||f.isEmpty()||!seen.add(f)||!Files.isRegularFile(q))throw new IOException("invalid or missing manifest file: "+f);} return m; }
         /** Files are loaded in manifest order; init is a KL function name, not a file. */
         List<String> files(){List<String> x=new ArrayList<>();x.add(kernel);x.addAll(users);return x;}

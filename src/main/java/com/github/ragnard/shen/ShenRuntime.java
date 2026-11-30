@@ -14,8 +14,12 @@ import java.nio.charset.StandardCharsets;
 public final class ShenRuntime implements AutoCloseable {
     private final Context context;
     private final Path workingDirectory;
+    private final String kernel;
 
     private ShenRuntime(Builder b) {
+        // Resolved before the context exists, so an unknown version leaks nothing.
+        // A shaken image brings its own kernel and ignores the selection.
+        this.kernel = !b.bootKernel ? null : b.kernel == null ? Kernels.selected() : Kernels.resolve(b.kernel);
         this.workingDirectory = b.workingDirectory.toAbsolutePath().normalize();
         Context.Builder cb = Context.newBuilder(Language.ID).allowAllAccess(true)
                 .option("engine.WarnInterpreterOnly", "false")
@@ -32,7 +36,7 @@ public final class ShenRuntime implements AutoCloseable {
     }
 
     /**
-     * ShenOSKernel 43.4 modules. They contain only defuns, so their order is
+     * Modules of every supported ShenOSKernel. They contain only defuns, so their order is
      * irrelevant; {@code shen.initialise} (init.kl) builds the environment,
      * the dict-backed property vector, arities and lambda forms afterwards.
      */
@@ -41,7 +45,7 @@ public final class ShenRuntime implements AutoCloseable {
             "types.kl", "dict.kl", "init.kl", "extension-launcher.kl"};
 
     private void loadKernel() {
-        for (String n : KERNEL_MODULES) evalResource("klambda/" + n);
+        for (String n : KERNEL_MODULES) evalResource("klambda/" + kernel + "/" + n);
         installPortOverrides();
         evalRaw("(shen.initialise)", "<shen.initialise>");
     }
@@ -114,11 +118,11 @@ public final class ShenRuntime implements AutoCloseable {
         evalRaw(b.toString(), "<configure-argv>");
     }
     private void loadBundledLibrary() {
-        // ShenOSKernel 43.4 ships the standard library precompiled as
-        // klambda/stlib.kl; stlib.initialise installs its packages, arities,
+        // ShenOSKernel ships the standard library precompiled as
+        // klambda/<version>/stlib.kl; stlib.initialise installs its packages, arities,
         // lambda forms, macros, datatypes and types (doc/port-upgrades.md 41.1).
         try {
-            evalResource("klambda/stlib.kl");
+            evalResource("klambda/" + kernel + "/stlib.kl");
             evalRaw("(stlib.initialise)", "<stlib.initialise>");
         } catch (RuntimeException e) {
             throw new IllegalStateException("failed to load bundled standard library", e);
@@ -153,13 +157,15 @@ public final class ShenRuntime implements AutoCloseable {
     }
     public Path workingDirectory() { return workingDirectory; }
     Context context() { return context; }
+    /** The booted kernel version, or {@code null} for a runtime that boots none. */
+    public String kernel() { return kernel; }
     @Override public void close() {
         context.close();
     }
 
     public static final class Builder {
         private InputStream in = System.in; private OutputStream out = System.out, err = System.err;
-        private Path workingDirectory = Path.of(System.getProperty("user.dir")); private boolean standardLibrary = true; private boolean bootKernel = true;
+        private Path workingDirectory = Path.of(System.getProperty("user.dir")); private boolean standardLibrary = true; private boolean bootKernel = true; private String kernel;
         public Builder in(InputStream v) { in = v == null ? System.in : v; return this; }
         public Builder out(OutputStream v) { out = v == null ? System.out : v; return this; }
         public Builder err(OutputStream v) { err = v == null ? System.err : v; return this; }
@@ -167,6 +173,8 @@ public final class ShenRuntime implements AutoCloseable {
         public Builder standardLibrary(boolean v) { standardLibrary = v; return this; }
         /** Internal hook for shaken images that provide their own kernel. */
         public Builder bootKernel(boolean v) { bootKernel = v; return this; }
+        /** Kernel version to boot; {@code null} selects {@link Kernels#selected()}. */
+        public Builder kernel(String v) { kernel = v; return this; }
         public ShenRuntime build() { return new ShenRuntime(this); }
     }
 }
