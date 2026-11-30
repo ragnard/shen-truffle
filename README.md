@@ -70,9 +70,10 @@ to them. The builder is certified for 43.4 and 43.7, warns for any other
 3. Diff its `klambda/` against the previous release and check every function
    the port overrides (`pr`, `symbol?`, `hash` and the REPL reader in
    `ShenRuntime`).
-4. Write the corpus's pass count to
-   `src/test/resources/kernel-tests/<version>/EXPECTED_PASSES`, update the
-   provenance table, and run `mvn -Pshen verify`.
+4. Write the corpus's pass counts with and without the standard library to
+   `EXPECTED_PASSES` and `EXPECTED_PASSES_BARE` in
+   `src/test/resources/kernel-tests/<version>/`, update the provenance table,
+   and run `mvn -Pshen verify`.
 
 ## Embedding
 
@@ -100,7 +101,8 @@ scripts/shen-truffle --version
 ```
 
 The `shen` Maven profile runs each vendored ShenOSKernel test suite (or only the
-one `SHEN_KERNEL` names) and requires a zero-failure report. Bifrost exercises the CLI, arithmetic,
+one `SHEN_KERNEL` names), both without and with the standard library, and
+requires a zero-failure report with the exact pass count. Bifrost exercises the CLI, arithmetic,
 recursion, errors, quiet mode, and file behavior. Yggdrasil exposes `truffle`
 (a relocatable JVM app directory) and `truffle-native` (a standalone Native
 Image executable) targets.

@@ -7,7 +7,8 @@
 #
 # Without ARCHIVE the release asset is downloaded.  To add a kernel: add its
 # hash below, run this script, then add the version to Kernels.java and write
-# the pass count to src/test/resources/kernel-tests/VERSION/EXPECTED_PASSES.
+# the pass counts with and without the standard library to EXPECTED_PASSES and
+# EXPECTED_PASSES_BARE in src/test/resources/kernel-tests/<version>/.
 set -euo pipefail
 
 sha_of() {
@@ -53,18 +54,20 @@ if (( CHECK )); then
   status=0
   diff -r "$STAGE/klambda" "$KL" || status=1
   diff -r "$STAGE/stlib" "$STLIB" || status=1
-  # VERSION and EXPECTED_PASSES belong to the port, not to the release.
-  diff -r -x VERSION -x EXPECTED_PASSES "$STAGE/tests" "$TESTS" || status=1
+  # VERSION and EXPECTED_PASSES* belong to the port, not to the release.
+  diff -r -x VERSION -x 'EXPECTED_PASSES*' "$STAGE/tests" "$TESTS" || status=1
   if (( status )); then echo "kernel $VERSION differs from the release" >&2; else echo "kernel $VERSION matches the release"; fi
   exit $status
 fi
 
 for pair in "klambda:$KL" "stlib:$STLIB" "tests:$TESTS"; do
   from="$STAGE/${pair%%:*}"; to=${pair#*:}
-  passes=
-  if [[ -f "$to/EXPECTED_PASSES" ]]; then passes=$(<"$to/EXPECTED_PASSES"); fi
-  rm -rf "$to"; mkdir -p "$to"; cp -R "$from/." "$to/"
-  if [[ -n "$passes" ]]; then echo "$passes" > "$to/EXPECTED_PASSES"; fi
+  # Keep the port's pass counts across a re-vendor.
+  keep="$WORK/keep"; rm -rf "$keep"; mkdir -p "$keep"
+  for counts in "$to"/EXPECTED_PASSES*; do
+    if [[ -f "$counts" ]]; then cp "$counts" "$keep/"; fi
+  done
+  rm -rf "$to"; mkdir -p "$to"; cp -R "$from/." "$to/"; cp -R "$keep/." "$to/"
 done
 echo "$VERSION" > "$TESTS/VERSION"
 echo "vendored ShenOSKernel $VERSION"

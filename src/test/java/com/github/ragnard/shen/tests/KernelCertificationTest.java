@@ -5,6 +5,7 @@ import com.github.ragnard.shen.ShenRuntime;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.ByteArrayInputStream;
@@ -34,6 +35,11 @@ class KernelCertificationTest {
         return property.isEmpty() && environment.isEmpty() ? Kernels.SUPPORTED : List.of(Kernels.selected());
     }
 
+    /** Every kernel in {@link #kernels()}, booted without and with the standard library. */
+    static Stream<Arguments> certifications() {
+        return kernels().stream().flatMap(k -> Stream.of(Arguments.of(k, false), Arguments.of(k, true)));
+    }
+
     private static String last(String report, String label) {
         var matcher = Pattern.compile("(?m)^" + label + " \\.\\.\\. (\\S+)").matcher(report);
         String value = null;
@@ -61,18 +67,22 @@ class KernelCertificationTest {
         assertEquals(kernel, Files.readString(root.resolve("VERSION"), StandardCharsets.UTF_8).trim());
     }
 
-    @ParameterizedTest
-    @MethodSource("kernels")
+    @ParameterizedTest(name = "{0} standardLibrary={1}")
+    @MethodSource("certifications")
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     @EnabledIfSystemProperty(named = "shen.certify", matches = "true")
-    void canonicalKernelSuitePasses(String kernel) throws Exception {
+    void canonicalKernelSuitePasses(String kernel, boolean standardLibrary) throws Exception {
         Path root = corpus(kernel);
-        String expected = Files.readString(root.resolve("EXPECTED_PASSES"), StandardCharsets.UTF_8).trim();
+        // Some corpora add tests that run only when the standard library is loaded.
+        String counts = standardLibrary ? "EXPECTED_PASSES" : "EXPECTED_PASSES_BARE";
+        String expected = Files.readString(root.resolve(counts), StandardCharsets.UTF_8).trim();
+        String mode = standardLibrary ? "with StLib" : "without StLib";
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         byte[] continueOnFailure = "y\n".repeat(256).getBytes(StandardCharsets.UTF_8);
         try (ShenRuntime runtime = ShenRuntime.builder()
                 .kernel(kernel)
                 .workingDirectory(root)
+                .standardLibrary(standardLibrary)
                 .in(new ByteArrayInputStream(continueOnFailure))
                 .out(output)
                 .err(output)
@@ -84,7 +94,7 @@ class KernelCertificationTest {
         assertEquals("0", last(report, "failed"), () -> "kernel failures:\n" + report);
         assertEquals("100%", last(report, "pass rate"), () -> "incomplete certification:\n" + report);
         assertEquals(expected, last(report, "passed"),
-                () -> "expected " + expected + " ShenOSKernel " + kernel + " tests:\n" + report);
-        System.out.println("ShenOSKernel " + kernel + " certification: passed " + expected + ", failed 0");
+                () -> "expected " + expected + " ShenOSKernel " + kernel + " tests " + mode + ":\n" + report);
+        System.out.println("ShenOSKernel " + kernel + " certification " + mode + ": passed " + expected + ", failed 0");
     }
 }
