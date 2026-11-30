@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.concurrent.TimeUnit;
 
@@ -31,6 +32,13 @@ class KernelCertificationTest {
         String property = System.getProperty("shen.kernel", "");
         String environment = System.getenv().getOrDefault("SHEN_KERNEL", "");
         return property.isEmpty() && environment.isEmpty() ? Kernels.SUPPORTED : List.of(Kernels.selected());
+    }
+
+    private static String last(String report, String label) {
+        var matcher = Pattern.compile("(?m)^" + label + " \\.\\.\\. (\\S+)").matcher(report);
+        String value = null;
+        while (matcher.find()) value = matcher.group(1);
+        return value;
     }
 
     private static Path corpus(String kernel) throws URISyntaxException {
@@ -65,7 +73,6 @@ class KernelCertificationTest {
         try (ShenRuntime runtime = ShenRuntime.builder()
                 .kernel(kernel)
                 .workingDirectory(root)
-                .standardLibrary(false)
                 .in(new ByteArrayInputStream(continueOnFailure))
                 .out(output)
                 .err(output)
@@ -73,9 +80,10 @@ class KernelCertificationTest {
             runtime.load(root.resolve("runme.shen"));
         }
         String report = output.toString(StandardCharsets.UTF_8);
-        assertTrue(report.contains("failed ... 0"), () -> "kernel failures:\n" + report);
-        assertTrue(report.contains("pass rate ... 100"), () -> "incomplete certification:\n" + report);
-        assertTrue(report.contains("passed ... " + expected),
+        // The harness prints running totals, so only the last of each counts.
+        assertEquals("0", last(report, "failed"), () -> "kernel failures:\n" + report);
+        assertEquals("100%", last(report, "pass rate"), () -> "incomplete certification:\n" + report);
+        assertEquals(expected, last(report, "passed"),
                 () -> "expected " + expected + " ShenOSKernel " + kernel + " tests:\n" + report);
         System.out.println("ShenOSKernel " + kernel + " certification: passed " + expected + ", failed 0");
     }
