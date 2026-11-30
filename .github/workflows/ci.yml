@@ -17,11 +17,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Set up GraalVM 25.2
+      - name: Set up GraalVM 25
         uses: graalvm/setup-graalvm@v1.6.4
         with:
-          version: '25.2'
-          distribution: 'graalvm'
+          java-version: '25'
+          distribution: 'graalvm-community'
           github-token: ${{ secrets.GITHUB_TOKEN }}
           cache: maven
 
@@ -51,11 +51,11 @@ jobs:
       SHEN_KERNEL: ${{ matrix.kernel }}
     steps:
       - uses: actions/checkout@v6
-      - name: Set up GraalVM 25.2
+      - name: Set up GraalVM 25
         uses: graalvm/setup-graalvm@v1.6.4
         with:
-          version: '25.2'
-          distribution: 'graalvm'
+          java-version: '25'
+          distribution: 'graalvm-community'
           github-token: ${{ secrets.GITHUB_TOKEN }}
           cache: maven
       - name: Verify the vendored kernel against its release
@@ -71,11 +71,11 @@ jobs:
     needs: verify
     steps:
       - uses: actions/checkout@v6
-      - name: Set up GraalVM 25.2
+      - name: Set up GraalVM 25
         uses: graalvm/setup-graalvm@v1.6.4
         with:
-          version: '25.2'
-          distribution: 'graalvm'
+          java-version: '25'
+          distribution: 'graalvm-community'
           github-token: ${{ secrets.GITHUB_TOKEN }}
           cache: maven
       - name: Verify Native Image toolchain
@@ -83,7 +83,6 @@ jobs:
         run: |
           java --version
           native-image --version
-          native-image --version | grep '25\.2\.'
       - name: Build native distribution
         run: mvn --batch-mode --no-transfer-progress -Pnative package
       - name: Exercise native distribution
